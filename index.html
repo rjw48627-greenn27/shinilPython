@@ -48,6 +48,11 @@ header button{background:transparent;border-color:rgba(255,255,255,.34);color:#f
 .tools button{display:flex;align-items:center;justify-content:center;gap:.35rem;white-space:nowrap}
 .tools svg{width:1.25rem;height:1.25rem;flex:none}
 .tools [aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:var(--dark)}
+.guide .say.v{padding-right:3.7rem}
+.say .hear{position:absolute;right:.45rem;top:50%;transform:translateY(-50%);min-width:2.7rem;padding:.3rem;border:0;border-radius:50%;background:var(--sayb);color:var(--panel);display:grid;place-items:center}
+.say .hear svg{width:1.35rem;height:1.35rem}
+.say .hear.talking{animation:talk 1s ease-in-out infinite}
+@keyframes talk{50%{box-shadow:0 0 0 .35rem rgba(255,198,74,.55)}}
 .seasons{display:flex;gap:.2rem;margin-right:.3rem}
 .seasons button{padding-inline:.55rem}
 header.over{position:absolute;inset:0 0 auto;background:none;z-index:1}
@@ -261,6 +266,7 @@ dialog .btns{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin
   .sky::after{background:linear-gradient(to top,var(--bg) 3px,transparent 5%),linear-gradient(to top,var(--deep) 14%,transparent 66%)}
   .dev{grid-template-columns:repeat(3,1fr)}
   .pager{flex-wrap:wrap}
+  .tools .lb{display:none}
   .pager .guide{flex:1 0 100%;max-width:none;order:-1}
   .dev .tile{display:grid;grid-template-columns:5.4rem 1fr;align-content:center;text-align:left;padding:0}
   .dev .art{grid-row:1/4}
@@ -1124,17 +1130,17 @@ const basicsLeft=()=>U().problems.filter(p=>p.type==="basic"&&!S[p.id].status.st
 const cur=()=>view==="example"?byId(U().ex):view==="practice"?byId(U().pr):view==="mission"?U().mission:null;
 const say=t=>{$("#live").textContent="";setTimeout(()=>$("#live").textContent=t,30);};
 
-/* 꾸미기: 계절과 밝기만 이 기기에 기억한다 (푼 기록은 저장하지 않음) */
+/* 꾸미기: 계절, 밝기, 음성 켜기만 이 기기에 기억한다 (푼 기록은 저장하지 않음) */
 const SEASONS={spring:["봄","spring_a","spring_c","spring_b"],summer:["여름","hero","summer_c","earth"],autumn:["가을","autumn_a","autumn_c","autumn_b"],winter:["겨울","winter_a","winter_c","winter_b"]};
-const look={season:["winter","spring","summer","autumn"][Math.floor((new Date().getMonth()+1)%12/3)],theme:"light"};
-try{const v=JSON.parse(localStorage.getItem("pyexp-look"));if(SEASONS[v.season])look.season=v.season;if(v.theme==="dark")look.theme="dark";}catch{}
-function applyLook(){Object.assign(document.documentElement.dataset,look);try{localStorage.setItem("pyexp-look",JSON.stringify(look));}catch{}}
+const look={season:["winter","spring","summer","autumn"][Math.floor((new Date().getMonth()+1)%12/3)],theme:"light",voice:true};
+try{const v=JSON.parse(localStorage.getItem("pyexp-look"));if(SEASONS[v.season])look.season=v.season;if(v.theme==="dark")look.theme="dark";if(v.voice===false)look.voice=false;}catch{}
+function applyLook(){Object.assign(document.documentElement.dataset,{season:look.season,theme:look.theme});try{localStorage.setItem("pyexp-look",JSON.stringify(look));}catch{}}
 let sky=0;
 const skyImg=()=>`var(--img-${SEASONS[look.season][1+sky%3]})`;
 const skyView=()=>`<div class="sky" aria-hidden="true"><i class="on ${sky%3===1?"low":""}" style="background-image:${skyImg()}"></i><i></i><div class="fx">${Array.from({length:16},(_,i)=>`<b style="--x:${(i*37+5)%98}%;--s:${.55+i*7%5*.12}rem;--t:${13+i*5%9}s;--d:${-i*2.3}s"></b>`).join("")}</div></div>`;
 function turnSky(){const l=document.querySelectorAll(".sky>i");if(!l.length)return;const on=l[0].classList.contains("on")?0:1;l[1-on].style.backgroundImage=skyImg();l[1-on].classList.toggle("low",sky%3===1);l[on].classList.remove("on");l[1-on].classList.add("on");}
 setInterval(()=>{if(view==="map"&&!document.hidden){sky++;turnSky();}},12000);
-function rehead(sel){$("header").outerHTML=header();fit();$(sel)?.focus({preventScroll:true});}
+function rehead(sel){$("header").outerHTML=header();fit();if(sel)$(sel)?.focus({preventScroll:true});}
 
 /* 배경음악: 소리 파일 없이 그 자리에서 연주한다. 계절마다 화음과 빠르기가 다르다 */
 const TUNES={spring:{beat:.92,root:60,ch:[[0,4,7,11],[-3,0,4,7],[5,9,12,16],[-5,-1,2,7]],up:12,p:.62},
@@ -1169,8 +1175,24 @@ function setMusic(on){
   }else if(bgm.out){bgm.out.gain.setTargetAtTime(0,bgm.x.currentTime,.25);const o=bgm.out;setTimeout(()=>o.disconnect(),1500);}
 }
 document.addEventListener("visibilitychange",()=>{if(bgm.x&&bgm.on)document.hidden?bgm.x.suspend():bgm.x.resume();});
-const ICON={dark:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',light:'<circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" fill="none"/>',music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'};
-const icon=n=>`<svg viewBox="0 0 24 24" fill="${n==="music"?"none":"currentColor"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+/* 파이 대장 음성: voice 폴더에 파일이 있는 대사만 읽는다 */
+const VOICE=new Set(["m-start", "u1-1", "u1-2", "u1-3", "u1-4", "u2-1", "u2-2", "u2-3", "u2-4", "u3-1", "u3-2", "u3-3", "u3-4"]);
+const vox={el:null,id:"",wait:"",met:false,turn:0};
+const lineId=()=>view==="concept"?`u${unit}-${U().concept+1}`:view==="map"&&!fixedCount()?"m-start":"";
+function hush(){vox.wait=vox.id="";vox.el?.pause();$(".hear")?.classList.remove("talking");duck(false);}
+function duck(low){if(bgm.on&&bgm.out)bgm.out.gain.setTargetAtTime(low?.16:.55,bgm.x.currentTime,.3);}
+function speak(id,asked){ // 브라우저가 막으면 화면을 처음 누를 때 다시 읽는다
+  hush();if(!VOICE.has(id)||!look.voice)return;
+  if(!vox.el){vox.el=new Audio();vox.el.addEventListener("ended",hush);}
+  const a=vox.el,turn=++vox.turn;vox.id=id;a.src=`voice/${id}.mp3`;
+  a.play().then(()=>{if(vox.turn!==turn||!vox.id)return;if(id==="m-start")vox.met=true;$(".hear")?.classList.add("talking");duck(true);})
+   .catch(e=>{if(vox.turn!==turn||!vox.id)return;hush();if(e.name==="NotAllowedError")vox.wait=id;else if(asked)toast("음성을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");});
+}
+function autoSpeak(){const id=lineId();if(id==="m-start"&&vox.met)hush();else speak(id);}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hush();});
+const ICON={voice:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.200a8.200 8.200 0 0 1 0 11.600"/>',mute:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>',dark:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',light:'<circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" fill="none"/>',music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'};
+const icon=n=>`<svg viewBox="0 0 24 24" fill="${n==="dark"||n==="light"?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ============================================================
    4. 화면
@@ -1187,7 +1209,7 @@ function header(){
   return `<header class="${view==="map"?"over":""}">${view==="map"?"":`<button data-a="go" data-v="map">← 지도</button><b class="where">${U().final?"지구 귀환":unit+". "+DEVICES[unit-1][0]}</b>
    ${U().final?"":`<nav class="tabs" aria-label="${unit}단원 ${DEVICES[unit-1][0]} 학습 단계">${tabs.map(([v,n])=>`<button data-a="go" data-v="${v}" ${view===v?'aria-current="page"':""} ${v==="mission"&&left?'aria-disabled="true"':""}>${n}</button>`).join("")}</nav>`}`}
    <div class="tools">${view==="map"?`<div class="seasons" role="group" aria-label="계절 고르기">${Object.entries(SEASONS).map(([k,v])=>`<button data-a="season" data-v="${k}" aria-pressed="${look.season===k}">${v[0]}</button>`).join("")}</div>`:""}
-    <button data-a="theme" aria-label="${look.theme==="dark"?"밝게":"어둡게"}">${icon(look.theme==="dark"?"light":"dark")}${view==="map"?look.theme==="dark"?"밝게":"어둡게":""}</button><button data-a="music" aria-label="배경음악" aria-pressed="${bgm.on}">${icon("music")}${view==="map"?"음악":""}</button><button data-a="small" aria-label="글자 작게">가−</button><button data-a="big" aria-label="글자 크게">가＋</button>
+    <button data-a="theme" aria-label="${look.theme==="dark"?"밝게":"어둡게"}">${icon(look.theme==="dark"?"light":"dark")}${view==="map"?`<span class="lb">${look.theme==="dark"?"밝게":"어둡게"}</span>`:""}</button><button data-a="voice" aria-label="파이 대장 음성" aria-pressed="${look.voice}">${icon(look.voice?"voice":"mute")}${view==="map"?`<span class="lb">음성</span>`:""}</button><button data-a="music" aria-label="배경음악" aria-pressed="${bgm.on}">${icon("music")}${view==="map"?`<span class="lb">음악</span>`:""}</button><button data-a="small" aria-label="글자 작게">가−</button><button data-a="big" aria-label="글자 크게">가＋</button>
    <button data-a="tv" aria-pressed="${root.classList.contains("tv")}">${root.classList.contains("tv")?"태블릿 화면":"교실 TV 화면"}</button></div></header>`;
 }
 function go(v){
@@ -1200,6 +1222,7 @@ function render(){
   fit();
   if(cur()){drawCode();drawResult();drawBot();drawPy();}
   scrollTo(0,0);$("h1")?.focus({preventScroll:true});
+  autoSpeak();
 }
 
 const artPos=n=>`style="background-position:${(n-1)%3*50}% ${Math.floor((n-1)/3)*50}%"`;
@@ -1209,10 +1232,10 @@ function openUnit(n){
 /* 안내 캐릭터: 누르면 다른 이야기를 해 준다 */
 let tip=0,mood=0;
 const who=(pose,cls="")=>`<span class="who ${pose} ${cls}" aria-hidden="true"></span>`;
-const guide=(pose,text,cls="")=>`<div class="guide ${cls}"><button class="poke" data-a="poke" aria-label="파이 대장에게 다른 이야기 듣기">${who(pose)}</button><div class="say"><b>파이 대장</b><p>${text}</p></div></div>`;
+const guide=(pose,text,cls="",id="")=>`<div class="guide ${cls}"><button class="poke" data-a="poke" aria-label="파이 대장에게 다른 이야기 듣기">${who(pose)}</button><div class="say ${VOICE.has(id)?"v":""}"><b>파이 대장</b><p>${text}</p>${VOICE.has(id)?`<button class="hear" data-a="hear" aria-label="음성으로 듣기">${icon("voice")}</button>`:""}</div></div>`;
 function poke(b){
   const g=b.closest(".guide"),w=g.querySelector(".who"),text=TIPS[tip++%TIPS.length];
-  g.querySelector("p").textContent=text;say(text);
+  hush();g.querySelector(".hear")?.remove();g.querySelector(".say").classList.remove("v");g.querySelector("p").textContent=text;say(text);
   w.className="who "+["explain","think","hello","cheer"][tip%4];void w.offsetWidth;w.classList.add("hop");
 }
 function mapView(){
@@ -1224,7 +1247,7 @@ function mapView(){
   return `<main class="map"><section class="hero">${skyView()}<h1 tabindex="-1">파이썬<br>탐사대</h1>
     <p class="lead">코드로 탐사선을 고치는 파이썬 모험</p>
     <div class="btns"><button class="primary" data-a="unit" data-n="${to}">${home?"귀환 코드 다시 보기":to===FINAL?"지구로 귀환하기":visited?"이어서 하기":"탐사 시작"}</button>${visited?'<button class="ghost" data-a="wipe">기록 지우기</button>':""}</div>
-    ${guide(all?"cheer":count?"explain":"hello",home?"지구에 도착했어요! 첫 print부터 함수까지, 모두 대원이 직접 해냈어요. 함께 탐험해서 정말 즐거웠어요.":all?"해냈어요, 대원! 장치 9개를 모두 고쳤어요. 이제 마지막 미션, 지구로 돌아갈 시간이에요!":count?`장치 ${count}개를 고쳤어요! 다음은 ${DEVICES[nx-1][1]} 차례예요.`:`안녕하세요, 탐험을 안내할 파이 대장이에요. 우주 먼지와 부딪혀 장치 9개가 멈췄어요. ${DEVICES[nx-1][1]}부터 같이 고쳐요!`,"big")}</section>
+    ${guide(all?"cheer":count?"explain":"hello",home?"지구에 도착했어요! 첫 print부터 함수까지, 모두 대원이 직접 해냈어요. 함께 탐험해서 정말 즐거웠어요.":all?"해냈어요, 대원! 장치 9개를 모두 고쳤어요. 이제 마지막 미션, 지구로 돌아갈 시간이에요!":count?`장치 ${count}개를 고쳤어요! 다음은 ${DEVICES[nx-1][1]} 차례예요.`:`안녕하세요, 탐험을 안내할 파이 대장이에요. 우주 먼지와 부딪혀 장치 9개가 멈췄어요. 저와 같이 고쳐요!`,"big",lineId())}</section>
    <ol class="dev" aria-label="고칠 장치 9개">${tiles}</ol>
    <button class="final ${home?"fixed":all?"on":""}" data-a="unit" data-n="${FINAL}" ${all?"":'aria-disabled="true"'}><span class="earth"></span><span><b>종합 미션: 지구 귀환</b><span>${home?"탐사선이 지구에 도착했어요.":all?"배운 것을 모두 모아 집으로 돌아가요.":"장치 9개를 모두 고치면 열려요."}</span></span><em>${home?"✓ 귀환 완료":all?"▶ 출발 준비 완료":`잠김 · ${count}/${DEVICES.length}`}</em></button>
    <p class="foot">수업에서 배우는 단원을 바로 눌러도 돼요. 이름은 묻지 않으며, 푼 기록은 창을 닫거나 새로 고치면 사라져요.</p></main>`;
@@ -1235,7 +1258,7 @@ function conceptView(){
   return `<main class="concept"><div class="body"><h1 tabindex="-1">${c.title}</h1>${c.text.map(t=>`<p>${t}</p>`).join("")}</div>
    <div class="demo ${c.side?"side":""}"><pre>${hl(c.code)}</pre>${c.out?`<div class="shown">${c.inp?`<div><b>입력값</b><samp>${esc(c.inp)}</samp></div>`:""}<div><b>실행 결과</b><samp>${esc(c.out)}</samp></div></div>`:""}</div>
    <div class="mistake"><div><b>✕ ${c.badwhy}</b><code>${esc(c.bad)}</code></div><div class="good"><b>✓ 이렇게 써요</b><code>${esc(c.good)}</code></div></div>
-   <div class="pager"><button data-a="card" data-d="-1" ${k?"":"disabled"}>이전</button>${guide(k%2?"think":"explain",SAY[unit][k])}<span>${k+1} / ${list.length}</span>
+   <div class="pager"><button data-a="card" data-d="-1" ${k?"":"disabled"}>이전</button>${guide(k%2?"think":"explain",SAY[unit][k],"",lineId())}<span>${k+1} / ${list.length}</span>
    ${last?'<button class="primary" data-a="go" data-v="example">예제 해 보기</button>':'<button class="primary" data-a="card" data-d="1">다음</button>'}</div></main>`;
 }
 
@@ -1497,10 +1520,13 @@ document.addEventListener("click",e=>{
     case "big":case "small":zoom=Math.min(1.45,Math.max(.85,zoom+(b.dataset.a==="big"?.15:-.15)));root.style.setProperty("--zoom",zoom);fit();sync();break;
     case "season":look.season=b.dataset.v;sky=0;applyLook();turnSky();rehead(`[data-v=${look.season}]`);break;
     case "theme":look.theme=look.theme==="dark"?"light":"dark";applyLook();rehead("[data-a=theme]");say(look.theme==="dark"?"어두운 화면이에요.":"밝은 화면이에요.");break;
-    case "music":setMusic(!bgm.on);rehead("[data-a=music]");break;
+    case "voice":look.voice=!look.voice;applyLook();rehead("[data-a=voice]");if(look.voice)speak(lineId());else hush();break;
+    case "hear":if(!look.voice){look.voice=true;applyLook();rehead();}if(vox.id)hush();else speak(lineId(),true);break;
+    case "music":setMusic(!bgm.on);if(vox.id)duck(true);rehead("[data-a=music]");break;
     case "tv":setTV(!root.classList.contains("tv"));sync();break;
   }
 });
+document.addEventListener("click",()=>{const id=vox.wait;vox.wait="";if(id&&id===lineId()&&!vox.id)speak(id);});
 let escTab=false;
 document.addEventListener("input",e=>{
   if(e.target.id==="code"){if(e.isComposing){S[cur().id].code=e.target.value;S[cur().id].errLine=null;drawCode();}else edited();}
