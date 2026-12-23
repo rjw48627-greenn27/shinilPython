@@ -1177,7 +1177,7 @@ function setMusic(on){
 document.addEventListener("visibilitychange",()=>{if(bgm.x&&bgm.on)document.hidden?bgm.x.suspend():bgm.x.resume();});
 
 /* 파이 대장 음성: voice 폴더에 파일이 있는 대사만 읽는다 */
-const VOICE=new Set(["m-start", "u1-1", "u1-2", "u1-3", "u1-4", "u2-1", "u2-2", "u2-3", "u2-4", "u3-1", "u3-2", "u3-3", "u3-4"]);
+const VOICE=new Set(["m-start", "u1-1", "u1-2", "u1-3", "u1-4", "u2-1", "u2-2", "u2-3", "u2-4", "u3-1", "u3-2", "u3-3", "u3-4", "u4-1", "u4-2", "u4-3", "u4-4", "u5-1", "u5-2", "u5-3", "u5-4", "u6-1", "u6-2", "u6-3", "u6-4", "u7-1", "u7-2", "u7-3", "u7-4", "u8-1", "u8-2", "u8-3", "u8-4", "u8-5", "u9-1", "u9-2", "u9-3", "u9-4"]);
 const vox={el:null,id:"",wait:"",met:false,turn:0};
 const lineId=()=>view==="concept"?`u${unit}-${U().concept+1}`:view==="map"&&!fixedCount()?"m-start":"";
 function hush(){vox.wait=vox.id="";vox.el?.pause();$(".hear")?.classList.remove("talking");duck(false);}
